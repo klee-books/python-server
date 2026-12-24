@@ -7,6 +7,10 @@ const pyodideDir = dirname(
     fileURLToPath(import.meta.resolve("pyodide"))
 );
 
+const onigWasm = fileURLToPath(
+    import.meta.resolve("vscode-oniguruma/release/onig.wasm")
+);
+
 export default defineConfig({
     optimizeDeps: {
         exclude: ["pyodide"]
@@ -21,6 +25,10 @@ export default defineConfig({
                     rename: {
                         stripBase: true
                     }
+                },
+                {
+                    src: onigWasm,
+                    dest: "src"
                 }
             ]
         })

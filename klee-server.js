@@ -2,6 +2,7 @@ import {
     initialize as initializePython,
     do as execute
 } from "./src/python-server.js";
+import { highlight } from "./src/python-highlighter.js";
 
 export async function initialize(filepath, vfs) {
     if (!vfs) {
@@ -17,7 +18,7 @@ export async function initialize(filepath, vfs) {
             do: syntaxOnlyError,
             say: syntaxOnlyError,
             highlight(source) {
-                return source;
+                return highlight(source);
             }
         };
     }
@@ -42,7 +43,7 @@ export async function initialize(filepath, vfs) {
         },
 
         highlight(source) {
-            return source;
+            return highlight(source);
         }
     };
 }

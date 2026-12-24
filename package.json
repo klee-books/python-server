@@ -4,7 +4,9 @@
     "build": "vite build"
   },
   "dependencies": {
-    "pyodide": "^314.0.8"
+    "pyodide": "^314.0.8",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.4.1"
   },
   "devDependencies": {
     "vite": "^8.4.6",
