@@ -11,6 +11,11 @@ export async function initialize(filepath, vfs) {
 
         return {
             errorReport: [],
+            initializationResult: {
+                ok: true,
+                result: "",
+                errorReport: []
+            },
             do: syntaxOnlyError,
             say: syntaxOnlyError,
             highlight(source) {
@@ -25,6 +30,12 @@ export async function initialize(filepath, vfs) {
 
     return {
         errorReport: [],
+
+        initializationResult: {
+            ok: true,
+            result: "",
+            errorReport: []
+        },
 
         async do(line) {
             return await execute(line);
