@@ -24,12 +24,12 @@ export async function initialize(filepath, vfs) {
 
     const source = new TextDecoder().decode(vfs.readFile(filepath));
 
-    await initializePython(source, vfs);
+    const result = await initializePython(source, vfs);
 
     return {
 
         initializationResult: {
-            result: "",
+            result: result,
             errorReport: []
         },
 
