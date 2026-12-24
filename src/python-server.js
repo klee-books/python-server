@@ -1,5 +1,5 @@
-import { loadPyodide } from "pyodide";
 import { mountVFS } from "./vfs.js";
+import { loadPyodide } from "pyodide";
 
 let pyodide;
 
