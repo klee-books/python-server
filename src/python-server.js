@@ -8,7 +8,11 @@ export async function initialize(initialCode = "", vfs) {
         throw new Error("The Python server requires a VFS.");
     }
 
-    pyodide = await loadPyodide();
+    const indexURL = typeof window === "undefined"
+        ? new URL("../node_modules/pyodide/", import.meta.url).href
+        : new URL("./assets/", import.meta.url).href;
+
+    pyodide = await loadPyodide({ indexURL });
 
     mountVFS(pyodide.FS, vfs);
 
