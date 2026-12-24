@@ -10,9 +10,7 @@ export async function initialize(filepath, vfs) {
         };
 
         return {
-            errorReport: [],
             initializationResult: {
-                ok: true,
                 result: "",
                 errorReport: []
             },
@@ -29,10 +27,8 @@ export async function initialize(filepath, vfs) {
     await initializePython(source, vfs);
 
     return {
-        errorReport: [],
 
         initializationResult: {
-            ok: true,
             result: "",
             errorReport: []
         },
