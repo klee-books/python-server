@@ -5,7 +5,18 @@ import {
 
 export async function initialize(filepath, vfs) {
     if (!vfs) {
-        throw new Error("The Python language server requires a VFS.");
+        const syntaxOnlyError = () => {
+            throw new Error("Cannot execute code in a syntax-only service");
+        };
+
+        return {
+            errorReport: null,
+            do: syntaxOnlyError,
+            say: syntaxOnlyError,
+            highlight(source) {
+                return source;
+            }
+        };
     }
 
     const source = new TextDecoder().decode(vfs.readFile(filepath));
