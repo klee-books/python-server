@@ -31,18 +31,12 @@ async function runWithOutput(code) {
         stdout += decoder.decode();
         appendValue(value);
 
-        return {
-            result: stdout,
-            errorReport: []
-        };
+        return stdout;
     } catch (error) {
         stdout += decoder.decode();
         appendValue(error.message);
 
-        return {
-            result: stdout,
-            errorReport: []
-        };
+        return stdout;
     }
 }
 
@@ -74,7 +68,7 @@ export async function execute(line) {
 
         return {
             ok: true,
-            result: result ?? "",
+            result: result,
             errorReport: []
         };
     } catch (error) {
