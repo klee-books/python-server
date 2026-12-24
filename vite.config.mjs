@@ -3,7 +3,7 @@ import { viteStaticCopy } from "vite-plugin-static-copy";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const PYODIDE_DIR = dirname(
+const pyodideDir = dirname(
     fileURLToPath(import.meta.resolve("pyodide"))
 );
 
@@ -15,20 +15,18 @@ export default defineConfig({
     plugins: [
         viteStaticCopy({
             targets: [
-                "pyodide-lock.json",
-                "pyodide.asm.mjs",
-                "pyodide.asm.wasm",
-                "python_stdlib.zip"
-            ].map(file => ({
-                src: join(PYODIDE_DIR, file),
-                dest: "assets"
-            }))
+                {
+                    src: join(pyodideDir, "*"),
+                    dest: "assets",
+                    rename: {
+                        stripBase: true
+                    }
+                }
+            ]
         })
     ],
 
     build: {
-        emptyOutDir: true,
-
         lib: {
             entry: "klee-server.js",
             formats: ["es"],
