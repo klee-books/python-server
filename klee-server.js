@@ -10,7 +10,7 @@ export async function initialize(filepath, vfs) {
         };
 
         return {
-            errorReport: null,
+            errorReport: [],
             do: syntaxOnlyError,
             say: syntaxOnlyError,
             highlight(source) {
@@ -24,7 +24,7 @@ export async function initialize(filepath, vfs) {
     await initializePython(source, vfs);
 
     return {
-        errorReport: null,
+        errorReport: [],
 
         async do(line) {
             return await execute(line);

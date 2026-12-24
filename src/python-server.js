@@ -26,7 +26,21 @@ export async function execute(line) {
         throw new Error("Python has not been initialized");
     }
 
-    return await pyodide.runPythonAsync(line);
+    try {
+        const result = await pyodide.runPythonAsync(line);
+
+        return {
+            ok: true,
+            result: result ?? "",
+            errorReport: []
+        };
+    } catch (error) {
+        return {
+            ok: false,
+            result: error.message,
+            errorReport: []
+        };
+    }
 }
 
 export { execute as do };
