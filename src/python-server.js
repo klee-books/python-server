@@ -5,6 +5,13 @@ let pyodide;
 
 const REPL_FILENAME = "=stdin";
 
+function convertPythonQuotes(text) {
+    return text.replace(
+        /(^|[\s])'([^'\n]+)'(?=$|[\s.,:;!?)}\]])/gm,
+        "$1`$2`"
+    );
+}
+
 function parsePythonError(error) {
     const traceback = error.message || String(error);
 
@@ -31,7 +38,7 @@ function parsePythonError(error) {
 
     return line === null ? [] : [{
         errorCode: null,
-        message,
+        message: convertPythonQuotes(message),
         explanation: "",
         sourceFile: filename === REPL_FILENAME
             ? null
@@ -46,7 +53,7 @@ function parsePythonError(error) {
 function errorReportFor(error, filepath) {
     return [{
         errorCode: null,
-        message: error.message || String(error),
+        message: convertPythonQuotes(error.message) || String(error),
         explanation: "",
         sourceFile: filepath ?? null,
         startLine: null,
