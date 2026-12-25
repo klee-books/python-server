@@ -26,7 +26,7 @@ function parsePythonError(error) {
         ? exception[2]
         : exceptionLine;
 
-    const filename = frame?.[1] ?? null;
+    const filename = frame?.[1]?.replace(/^\/home\/pyodide\//, "") ?? null;
     const line = frame ? Number(frame[2]) : null;
 
     return line === null ? [] : [{
