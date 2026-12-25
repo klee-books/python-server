@@ -1,5 +1,3 @@
-const MOUNT_POINT = "/klee";
-
 const S_IFMT = 0o170000;
 const S_IFDIR = 0o040000;
 const S_IFREG = 0o100000;
@@ -372,16 +370,5 @@ export function mountVFS(FS, vfs) {
         }
     };
 
-    withErrno(() => {
-        try {
-            FS.mkdir(MOUNT_POINT);
-        } catch (error) {
-            if (errnoFor(error) !== ERRNO.EEXIST) {
-                throw error;
-            }
-        }
-
-        FS.mount(filesystem, {}, MOUNT_POINT);
-        FS.chdir(MOUNT_POINT);
-    });
+    FS.mount(filesystem, {}, FS.cwd());
 }

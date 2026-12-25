@@ -22,10 +22,6 @@ function parsePythonError(error) {
         /^([\w.]+):\s*(.*)$/
     );
 
-    const errorType = exception
-        ? exception[1]
-        : "PythonError";
-
     const message = exception
         ? exception[2]
         : exceptionLine;
@@ -33,22 +29,31 @@ function parsePythonError(error) {
     const filename = frame?.[1] ?? null;
     const line = frame ? Number(frame[2]) : null;
 
-    return {
-        result: `${errorType}: ${message}`,
+    return line === null ? [] : [{
+        errorCode: null,
+        message,
+        explanation: "",
+        sourceFile: filename === REPL_FILENAME
+            ? null
+            : filename,
+        startLine: line,
+        startPosition: null,
+        endLine: line,
+        endPosition: null
+    }];
+}
 
-        errorReport: line === null ? [] : [{
-            errorCode: null,
-            message,
-            explanation: "",
-            sourceFile: filename === REPL_FILENAME
-                ? null
-                : filename,
-            startLine: line,
-            startPosition: null,
-            endLine: line,
-            endPosition: null
-        }]
-    };
+function errorReportFor(error, filepath) {
+    return [{
+        errorCode: null,
+        message: error.message || String(error),
+        explanation: "",
+        sourceFile: filepath ?? null,
+        startLine: null,
+        startPosition: null,
+        endLine: null,
+        endPosition: null
+    }];
 }
 
 async function runWithOutput(code, filename = REPL_FILENAME) {
@@ -90,36 +95,44 @@ async function runWithOutput(code, filename = REPL_FILENAME) {
     } catch (error) {
         stdout += decoder.decode();
 
-        const diagnostic = parsePythonError(error);
-
         return {
             result: stdout,
-            errorReport: diagnostic.errorReport
+            errorReport: parsePythonError(error)
         };
     }
 }
 
-export async function initialize(initialCode = "", vfs) {
-    if (!vfs) {
-        throw new Error("The Python server requires a VFS.");
+export async function initialize(initialCode = "", vfs, filepath) {
+    try {
+        if (!vfs) {
+            throw new Error("The Python server requires a VFS.");
+        }
+
+        const indexURL = typeof window === "undefined"
+            ? new URL("../node_modules/pyodide/", import.meta.url).href
+            : new URL("./assets/", import.meta.url).href;
+
+        pyodide = await loadPyodide({ indexURL });
+
+        mountVFS(pyodide.FS, vfs);
+
+        if (initialCode) {
+            return await runWithOutput(
+                initialCode,
+                filepath ?? REPL_FILENAME
+            );
+        }
+
+        return {
+            result: "",
+            errorReport: []
+        };
+    } catch (error) {
+        return {
+            result: "",
+            errorReport: errorReportFor(error, filepath)
+        };
     }
-
-    const indexURL = typeof window === "undefined"
-        ? new URL("../node_modules/pyodide/", import.meta.url).href
-        : new URL("./assets/", import.meta.url).href;
-
-    pyodide = await loadPyodide({ indexURL });
-
-    mountVFS(pyodide.FS, vfs);
-
-    if (initialCode) {
-        return await runWithOutput(initialCode, "main.py");
-    }
-
-    return {
-        result: "",
-        errorReport: []
-    };
 }
 
 export async function execute(line) {
