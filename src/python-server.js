@@ -2,37 +2,36 @@ import { mountVFS } from "./vfs.js";
 import { loadPyodide } from "pyodide";
 
 let pyodide;
-let sourceFile;
+
+const REPL_FILENAME = "=stdin";
 
 function parsePythonError(error) {
     const traceback = error.message || String(error);
 
     const frames = [
         ...traceback.matchAll(
-            /File "([^"]*)", line (\d+)/g
+            /File "([^"]+)", line (\d+)/g
         )
     ];
 
     const frame = frames.at(-1);
 
-    const lines = traceback.trim().split("\n");
-    const exceptionLine = lines.at(-1);
+    const exceptionLine = traceback.trim().split("\n").at(-1);
 
     const exception = exceptionLine.match(
         /^([\w.]+):\s*(.*)$/
     );
 
-    const message = exception
-        ? exception[2]
-        : exceptionLine;
-
     const errorType = exception
         ? exception[1]
         : "PythonError";
 
-    const line = frame
-        ? Number(frame[2])
-        : null;
+    const message = exception
+        ? exception[2]
+        : exceptionLine;
+
+    const filename = frame?.[1] ?? null;
+    const line = frame ? Number(frame[2]) : null;
 
     return {
         result: `${errorType}: ${message}`,
@@ -41,7 +40,9 @@ function parsePythonError(error) {
             errorCode: null,
             message,
             explanation: "",
-            sourceFile,
+            sourceFile: filename === REPL_FILENAME
+                ? null
+                : filename,
             startLine: line,
             startPosition: null,
             endLine: line,
@@ -50,7 +51,7 @@ function parsePythonError(error) {
     };
 }
 
-async function runWithOutput(code) {
+async function runWithOutput(code, filename = REPL_FILENAME) {
     let stdout = "";
     const decoder = new TextDecoder();
 
@@ -74,7 +75,10 @@ async function runWithOutput(code) {
     }
 
     try {
-        const value = await pyodide.runPythonAsync(code);
+        const value = await pyodide.runPythonAsync(
+            code,
+            { filename }
+        );
 
         stdout += decoder.decode();
         appendValue(value);
@@ -83,14 +87,10 @@ async function runWithOutput(code) {
             result: stdout,
             errorReport: []
         };
-        } catch (error) {
-        console.log("PYTHON ERROR:", error);
-        console.log("MESSAGE:", error.message);
-        console.log("STACK:", error.stack);
-
+    } catch (error) {
         stdout += decoder.decode();
 
-        const diagnostic = parsePythonError(error, sourceFile);
+        const diagnostic = parsePythonError(error);
 
         return {
             result: stdout,
@@ -99,12 +99,10 @@ async function runWithOutput(code) {
     }
 }
 
-export async function initialize(initialCode = "", vfs, filepath) {
+export async function initialize(initialCode = "", vfs) {
     if (!vfs) {
         throw new Error("The Python server requires a VFS.");
     }
-
-    sourceFile = filepath;
 
     const indexURL = typeof window === "undefined"
         ? new URL("../node_modules/pyodide/", import.meta.url).href
@@ -115,7 +113,7 @@ export async function initialize(initialCode = "", vfs, filepath) {
     mountVFS(pyodide.FS, vfs);
 
     if (initialCode) {
-        return await runWithOutput(initialCode);
+        return await runWithOutput(initialCode, "main.py");
     }
 
     return {
