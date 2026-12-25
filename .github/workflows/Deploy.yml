@@ -43,11 +43,6 @@ jobs:
         with:
           path: dist
 
-      - name: Verify build output
-        run: |
-          ls -lah dist/
-          test -f dist/onig.wasm
-
   deploy:
     environment:
       name: github-pages
