@@ -1,11 +1,10 @@
 import vscodeTextmate from "vscode-textmate";
 import oniguruma from "vscode-oniguruma";
 import pythonGrammar from "./python.tmLanguage.json" assert { type: "json" };
+import onigWasmUrl from "vscode-oniguruma/release/onig.wasm?url";
 
 async function loadOniguruma() {
-    const response = await fetch(
-        new URL("./onig.wasm", import.meta.url)
-    );
+    const response = await fetch(onigWasmUrl);
 
     if (!response.ok) {
         throw new Error(`Failed to load Oniguruma WASM: ${response.status}`);
