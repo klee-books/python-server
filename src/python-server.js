@@ -83,16 +83,14 @@ async function runWithOutput(code) {
             result: stdout,
             errorReport: []
         };
-    } catch (error) {
+        } catch (error) {
+        console.log("PYTHON ERROR:", error);
+        console.log("MESSAGE:", error.message);
+        console.log("STACK:", error.stack);
+
         stdout += decoder.decode();
 
-        const diagnostic = parsePythonError(error);
-
-        if (stdout && !stdout.endsWith("\n")) {
-            stdout += "\n";
-        }
-
-        stdout += diagnostic.result;
+        const diagnostic = parsePythonError(error, sourceFile);
 
         return {
             result: stdout,
