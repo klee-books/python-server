@@ -25,14 +25,11 @@ export async function initialize(filepath, vfs) {
 
     const source = new TextDecoder().decode(vfs.readFile(filepath));
 
-    const result = await initializePython(source, vfs);
+    const result = await initializePython(source, vfs, filepath);
 
     return {
 
-        initializationResult: {
-            result: result,
-            errorReport: []
-        },
+        initializationResult: result,
 
         async do(line) {
             return await execute(line);

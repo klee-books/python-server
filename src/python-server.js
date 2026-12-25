@@ -2,6 +2,53 @@ import { mountVFS } from "./vfs.js";
 import { loadPyodide } from "pyodide";
 
 let pyodide;
+let sourceFile;
+
+function parsePythonError(error) {
+    const traceback = error.message || String(error);
+
+    const frames = [
+        ...traceback.matchAll(
+            /File "([^"]*)", line (\d+)/g
+        )
+    ];
+
+    const frame = frames.at(-1);
+
+    const lines = traceback.trim().split("\n");
+    const exceptionLine = lines.at(-1);
+
+    const exception = exceptionLine.match(
+        /^([\w.]+):\s*(.*)$/
+    );
+
+    const message = exception
+        ? exception[2]
+        : exceptionLine;
+
+    const errorType = exception
+        ? exception[1]
+        : "PythonError";
+
+    const line = frame
+        ? Number(frame[2])
+        : null;
+
+    return {
+        result: `${errorType}: ${message}`,
+
+        errorReport: line === null ? [] : [{
+            errorCode: null,
+            message,
+            explanation: "",
+            sourceFile,
+            startLine: line,
+            startPosition: null,
+            endLine: line,
+            endPosition: null
+        }]
+    };
+}
 
 async function runWithOutput(code) {
     let stdout = "";
@@ -28,22 +75,38 @@ async function runWithOutput(code) {
 
     try {
         const value = await pyodide.runPythonAsync(code);
+
         stdout += decoder.decode();
         appendValue(value);
 
-        return stdout;
+        return {
+            result: stdout,
+            errorReport: []
+        };
     } catch (error) {
         stdout += decoder.decode();
-        appendValue(error.message);
 
-        return stdout;
+        const diagnostic = parsePythonError(error);
+
+        if (stdout && !stdout.endsWith("\n")) {
+            stdout += "\n";
+        }
+
+        stdout += diagnostic.result;
+
+        return {
+            result: stdout,
+            errorReport: diagnostic.errorReport
+        };
     }
 }
 
-export async function initialize(initialCode = "", vfs) {
+export async function initialize(initialCode = "", vfs, filepath) {
     if (!vfs) {
         throw new Error("The Python server requires a VFS.");
     }
+
+    sourceFile = filepath;
 
     const indexURL = typeof window === "undefined"
         ? new URL("../node_modules/pyodide/", import.meta.url).href
@@ -56,6 +119,11 @@ export async function initialize(initialCode = "", vfs) {
     if (initialCode) {
         return await runWithOutput(initialCode);
     }
+
+    return {
+        result: "",
+        errorReport: []
+    };
 }
 
 export async function execute(line) {
@@ -63,21 +131,7 @@ export async function execute(line) {
         throw new Error("Python has not been initialized");
     }
 
-    try {
-        const result = await runWithOutput(line);
-
-        return {
-            ok: true,
-            result: result,
-            errorReport: []
-        };
-    } catch (error) {
-        return {
-            ok: false,
-            result: error.message,
-            errorReport: []
-        };
-    }
+    return await runWithOutput(line);
 }
 
 export { execute as do };
