@@ -28,8 +28,8 @@ export default defineConfig({
                 },
                 {
                     src: onigWasm,
-                    dest: "src"
-                }
+                    dest: "."
+                },
             ]
         })
     ],
